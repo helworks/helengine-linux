@@ -26,6 +26,19 @@ int main(int argc, char** argv) {
         if (pixels[inside] < 126 || pixels[inside] > 129 || pixels[inside + 2] < 126 || pixels[inside + 2] > 129 || pixels[inside + 3] != 255) {
             throw std::runtime_error("GPU alpha/order rejected: expected opaque purple at clipped overlap.");
         }
+        renderer.BeginFrame({1,0,0,1});
+        renderer.PushClip(16,16,32,32);
+        renderer.DrawRect(texture,0,0,64,64,{0,0,1,0.5f});
+        renderer.PopClip();
+        renderer.DrawRoundedRect(4,4,12,10,0,0,15,{0,0,0,1},{0,0,0,0});
+        renderer.DrawRect(texture,6,6,4,4,{0,1,0,1});
+        pixels=renderer.EndFrameAndReadback();
+        const size_t badgeBackground=(5 * 64 + 5) * 4;
+        if (pixels[outside]!=0 || pixels[outside+1]!=255 || pixels[outside+2]!=0 || pixels[outside+3]!=255 ||
+            pixels[badgeBackground]!=0 || pixels[badgeBackground+1]!=0 || pixels[badgeBackground+2]!=0 || pixels[badgeBackground+3]!=255 ||
+            pixels[inside]<126 || pixels[inside]>129 || pixels[inside+2]<126 || pixels[inside+2]>129) {
+            throw std::runtime_error("Final overlay did not preserve scene color, reset the camera clip, or draw foreground over its opaque backing.");
+        }
         renderer.Resize(32, 16);
         renderer.BeginFrame({0,1,0,1});
         pixels = renderer.EndFrameAndReadback();
